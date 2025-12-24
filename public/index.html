@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منشئ مفاتيح API لـ SMM Center</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; color: #333; }
+        .container { max-width: 1200px; margin: 0 auto; background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 40px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); }
+        header { text-align: center; margin-bottom: 40px; }
+        h1 { color: #2d3748; font-size: 2.5rem; margin-bottom: 10px; background: linear-gradient(45deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .main-content { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+        @media (max-width: 768px) { .main-content { grid-template-columns: 1fr; } }
+        .input-section, .output-section { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); }
+        h2 { color: #4a5568; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #edf2f7; }
+        textarea { width: 100%; padding: 15px; border: 2px solid #e2e8f0; border-radius: 10px; font-family: 'Courier New', monospace; font-size: 14px; resize: vertical; min-height: 200px; transition: border-color 0.3s; }
+        textarea:focus { outline: none; border-color: #667eea; }
+        button { background: linear-gradient(45deg, #667eea, #764ba2); color: white; border: none; padding: 15px 30px; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.3s, box-shadow 0.3s; width: 100%; margin-top: 10px; }
+        button:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3); }
+        .spinner { width: 50px; height: 50px; border: 5px solid #e2e8f0; border-top: 5px solid #667eea; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .progress-bar { height: 10px; background: #e2e8f0; border-radius: 5px; margin: 20px 0; overflow: hidden; }
+        .progress { height: 100%; background: linear-gradient(45deg, #667eea, #764ba2); border-radius: 5px; transition: width 0.3s ease; width: 0%; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 منشئ مفاتيح API لـ SMM Center</h1>
+            <p class="subtitle">أدخل قائمة أسماء المستخدمين للحصول على مفاتيح API الخاصة بهم</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="input-section">
+                <h2>📝 إدخال البيانات</h2>
+                <div class="form-group">
+                    <label for="password">كلمة المرور المشتركة</label>
+                    <input type="password" id="password" value="qwertyui" placeholder="كلمة المرور المشتركة" style="width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:10px;margin-bottom:20px;">
+                </div>
+                <div class="form-group">
+                    <label for="usernames">قائمة أسماء المستخدمين (كل اسم في سطر جديد)</label>
+                    <textarea id="usernames" placeholder="username1&#10;username2&#10;username3"></textarea>
+                </div>
+                <button id="generateBtn" onclick="generateApiKeys()">🔑 بدء إنشاء مفاتيح API</button>
+                <div class="progress-bar" id="progressContainer" style="display:none;">
+                    <div class="progress" id="progressBar"></div>
+                </div>
+            </div>
+            
+            <div class="output-section">
+                <h2>📊 النتائج</h2>
+                <div id="results">
+                    <p style="text-align:center;color:#718096;padding:40px;">ستظهر النتائج هنا بعد انتهاء العملية</p>
+                </div>
+                <div class="loading" id="loading" style="display:none;">
+                    <div class="spinner"></div>
+                    <p>جاري إنشاء مفاتيح API...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        async function generateApiKeys() {
+            const password = document.getElementById('password').value;
+            const usernamesText = document.getElementById('usernames').value;
+            const usernames = usernamesText.split('\n').map(u => u.trim()).filter(u => u);
+            
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('progressContainer').style.display = 'block';
+            document.getElementById('results').innerHTML = '';
+            
+            for (let i = 0; i < usernames.length; i++) {
+                const progress = ((i + 1) / usernames.length) * 100;
+                document.getElementById('progressBar').style.width = `${progress}%`;
+                
+                try {
+                    const response = await fetch('/api/generate', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({username: usernames[i], password: password})
+                    });
+                    const data = await response.json();
+                    
+                    const resultDiv = document.createElement('div');
+                    resultDiv.style.background = data.success ? '#d4edda' : '#f8d7da';
+                    resultDiv.style.padding = '10px';
+                    resultDiv.style.margin = '5px 0';
+                    resultDiv.style.borderRadius = '5px';
+                    resultDiv.innerHTML = `<strong>${usernames[i]}:</strong> ${data.success ? data.apiKey : data.message}`;
+                    document.getElementById('results').appendChild(resultDiv);
+                } catch(error) {
+                    const errorDiv = document.createElement('div');
+                    errorDiv.style.background = '#f8d7da';
+                    errorDiv.style.padding = '10px';
+                    errorDiv.style.margin = '5px 0';
+                    errorDiv.innerHTML = `<strong>${usernames[i]}:</strong> خطأ في الاتصال`;
+                    document.getElementById('results').appendChild(errorDiv);
+                }
+            }
+            
+            document.getElementById('loading').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
